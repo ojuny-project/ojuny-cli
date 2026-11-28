@@ -473,32 +473,6 @@ assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run 
 assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run rebuild boot 2>&1)" "nixos-rebuild boot --flake $tmp/flake#host |& nom"
 
 : >"$TEST_LOG"
-output="$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
-    OJUNY_ENVIRONMENT_RELOAD='printf "reload\n" >> "$TEST_LOG"' \
-    OJUNY_REBUILD_HOLD=1 \
-    OJUNY_REBUILD_HOLD_COMMAND='printf "hold\n" | tee -a "$TEST_LOG"' \
-    ojuny_cli rebuild 2>&1)"
-rebuild_line="$(grep -n '^nixos-rebuild:' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-stop_login_line="$(grep -n '^systemctl:--user stop ojuny-login-splash' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-start_line="$(grep -n '^ojuny-login-splash:--seconds' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-reload_line="$(grep -n '^reload$' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-quit_line="$(grep -n '^ojuny-login-splash:--quit' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-hold_line="$(grep -n '^hold$' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-[ -n "$rebuild_line" ] && [ -n "$stop_login_line" ] && [ -n "$start_line" ] &&
-    [ -n "$reload_line" ] && [ -n "$quit_line" ] && [ -n "$hold_line" ] ||
-    fail "rebuild, login stop, splash start, reload, splash quit and hold did not all run"
-[ "$rebuild_line" -lt "$stop_login_line" ] || fail "the login splash was stopped before activation"
-[ "$stop_login_line" -lt "$start_line" ] || fail "the login splash was stopped after the rebuild splash started"
-[ "$start_line" -lt "$reload_line" ] || fail "the splash started after the environment reload"
-[ "$reload_line" -lt "$quit_line" ] || fail "splash quit before the environment reload"
-[ "$quit_line" -lt "$hold_line" ] || fail "the hold ran before the splash quit"
-result_line="$(printf '%s\n' "$output" | grep -n 'result: ok' | cut -d: -f1 | sed -n '1p')"
-hold_output_line="$(printf '%s\n' "$output" | grep -n '^hold$' | cut -d: -f1 | sed -n '1p')"
-[ -n "$result_line" ] && [ -n "$hold_output_line" ] &&
-    [ "$result_line" -lt "$hold_output_line" ] ||
-    fail "the hold ran before the rebuild result was printed"
-
-: >"$TEST_LOG"
 status=0
 output="$(FAIL_REBUILD=1 OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
     OJUNY_REBUILD_HOLD=1 \
@@ -508,78 +482,6 @@ output="$(FAIL_REBUILD=1 OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
 assert_contains "$output" "result: failed"
 assert_contains "$output" "hold"
 [ -n "$(grep '^hold$' "$TEST_LOG" || true)" ] || fail "a failed rebuild did not hold the terminal"
-if grep -q '^ojuny-login-splash:' "$TEST_LOG"; then
-    fail "the splash ran on a failed rebuild"
-fi
-
-: >"$TEST_LOG"
-status=0
-output="$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
-    OJUNY_ENVIRONMENT_RELOAD='exit 7' \
-    OJUNY_REBUILD_HOLD=1 \
-    OJUNY_REBUILD_HOLD_COMMAND='printf "hold\n" | tee -a "$TEST_LOG"' \
-    ojuny_cli rebuild 2>&1)" || status=$?
-[ "$status" -eq 7 ] || fail "a failed environment reload should keep exit 7, got $status"
-assert_contains "$output" "result: failed"
-start_line="$(grep -n '^ojuny-login-splash:--seconds' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-quit_line="$(grep -n '^ojuny-login-splash:--quit' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-hold_line="$(grep -n '^hold$' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-[ -n "$start_line" ] && [ -n "$quit_line" ] && [ -n "$hold_line" ] ||
-    fail "a failed reload did not start, stop and hold"
-[ "$start_line" -lt "$quit_line" ] && [ "$quit_line" -lt "$hold_line" ] ||
-    fail "a failed reload ran the splash stop and hold out of order"
-
-: >"$TEST_LOG"
-: >"$XDG_RUNTIME_DIR/ojuny-shell-reloaded"
-OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
-    OJUNY_ENVIRONMENT_RELOAD='printf "reload\n" >> "$TEST_LOG"; date +%s%N > "$XDG_RUNTIME_DIR/ojuny-shell-reloaded"; true # dms' \
-    ojuny_cli rebuild >/dev/null
-reload_line="$(grep -n '^reload$' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-quit_line="$(grep -n '^ojuny-login-splash:--quit' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-[ -n "$reload_line" ] && [ -n "$quit_line" ] ||
-    fail "the reload wait did not run"
-grep -q . "$XDG_RUNTIME_DIR/ojuny-shell-reloaded" ||
-    fail "the reload marker was not written"
-[ "$reload_line" -lt "$quit_line" ] ||
-    fail "the splash quit before the reload finished"
-
-mkdir -p "$XDG_RUNTIME_DIR/ojuny-login-splash"
-: >"$XDG_RUNTIME_DIR/ojuny-login-splash/login.sock"
-: >"$TEST_LOG"
-OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
-    OJUNY_ENVIRONMENT_RELOAD='printf "reload\n" >> "$TEST_LOG"' \
-    ojuny_cli rebuild >/dev/null
-stop_login_line="$(grep -n '^systemctl:--user stop ojuny-login-splash' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-start_line="$(grep -n '^ojuny-login-splash:--seconds' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-quit_line="$(grep -n '^ojuny-login-splash:--quit' "$TEST_LOG" | cut -d: -f1 | sed -n '1p')"
-[ -n "$stop_login_line" ] && [ -n "$start_line" ] && [ -n "$quit_line" ] ||
-    fail "a running login splash was not stopped"
-[ "$stop_login_line" -lt "$start_line" ] && [ "$quit_line" -lt "$start_line" ] ||
-    fail "the login splash stop ran after the rebuild splash started"
-
-mkdir -p "$tmp/bin-slow"
-cat >"$tmp/bin-slow/ojuny-login-splash" <<EOF
-#!$BASH
-printf '%s:%s\n' "ojuny-login-splash" "\$*" >>"\$TEST_LOG"
-case "\$1" in
---seconds)
-    mkdir -p "\$XDG_RUNTIME_DIR/ojuny-login-splash"
-    : >"\$XDG_RUNTIME_DIR/ojuny-login-splash/\$\$.sock"
-    ;;
---quit)
-    sleep 30
-    ;;
-esac
-EOF
-chmod +x "$tmp/bin-slow/ojuny-login-splash"
-rm -f "$XDG_RUNTIME_DIR/ojuny-login-splash/"*.sock
-: >"$TEST_LOG"
-start=$SECONDS
-PATH="$tmp/bin-slow:$PATH" OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
-    OJUNY_SPLASH_QUIT_TIMEOUT=1 ojuny_cli rebuild >/dev/null 2>&1 || status=$?
-elapsed=$((SECONDS - start))
-[ "$elapsed" -lt 8 ] || fail "a stuck splash quit blocked the rebuild for ${elapsed}s"
-rm -f "$XDG_RUNTIME_DIR/ojuny-login-splash/"*.sock
 
 assert_contains "$("$OJUNY_PATCHES_BIN" --help)" "Usage: ojuny-patches"
 assert_contains "$("$OJUNY_PATCHES_BIN" --version)" "ojuny-patches"

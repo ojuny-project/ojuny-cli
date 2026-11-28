@@ -86,11 +86,11 @@ ojuny rebuild switch
 ojuny rebuild rollback [generation]
 ```
 
-`rebuild` defaults to `switch`. After activation it stops a running login
-splash, starts the login splash, runs the configured environment reload command,
-waits for DMS when the reload command mentions it, and stops the splash. The
-result is printed before the terminal is held. The hold is automatic when stdin
-and stderr are a terminal, and `--hold` or `--no-hold` overrides it.
+`rebuild` defaults to `switch`. It activates the configuration and prints the
+result before the terminal is held. The environment reload command is owned by
+nix-settings-gui, which runs it in the user session after a successful rebuild.
+The hold is automatic when stdin and stderr are a terminal, and `--hold` or
+`--no-hold` overrides it.
 
 ## Services and logs
 
