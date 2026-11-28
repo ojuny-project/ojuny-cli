@@ -190,12 +190,10 @@ $ ojuny rebuild switch
 $ ojuny rebuild rollback [generation]
 ```
 
-`ojuny rebuild` is `switch`. It activates the configuration, prints the
-result, and holds the terminal. The environment reload command is owned by
-nix-settings-gui, which runs it in the user session after a successful rebuild.
-Pass `--hold` to force the hold, `--no-hold` to disable it; it is automatic when
-stdin and stderr are a terminal, so a rebuild started from nix-settings-gui
-keeps its terminal open.
+`ojuny rebuild` is `switch`. It builds and activates the configuration and
+prints the result. It does not reload the session or hold the terminal;
+nix-settings-gui owns the reload, the splash and the terminal pause when the
+rebuild is started from the GUI.
 
 ## Limits
 

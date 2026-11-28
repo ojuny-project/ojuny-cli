@@ -475,13 +475,9 @@ assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run 
 : >"$TEST_LOG"
 status=0
 output="$(FAIL_REBUILD=1 OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
-    OJUNY_REBUILD_HOLD=1 \
-    OJUNY_REBUILD_HOLD_COMMAND='printf "hold\n" | tee -a "$TEST_LOG"' \
     ojuny_cli rebuild 2>&1)" || status=$?
 [ "$status" -ne 0 ] || fail "a failed rebuild should not exit 0"
 assert_contains "$output" "result: failed"
-assert_contains "$output" "hold"
-[ -n "$(grep '^hold$' "$TEST_LOG" || true)" ] || fail "a failed rebuild did not hold the terminal"
 
 assert_contains "$("$OJUNY_PATCHES_BIN" --help)" "Usage: ojuny-patches"
 assert_contains "$("$OJUNY_PATCHES_BIN" --version)" "ojuny-patches"
