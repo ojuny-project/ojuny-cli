@@ -20,7 +20,7 @@ ojuny_flake_root() {
         fi
     fi
 
-    cfg="${XDG_CONFIG_HOME:-$HOME/.config}/nix-settings-gui/config.json"
+    cfg="$(ojuny_invoking_home)/.config/nix-settings-gui/config.json"
     if [ -r "$cfg" ] && command -v jq >/dev/null 2>&1; then
         root="$(jq -r '.flake_path // empty' "$cfg" 2>/dev/null || true)"
         if [ -n "$root" ] && [ -f "$root/flake.nix" ]; then
@@ -35,7 +35,7 @@ ojuny_flake_root() {
         return 0
     fi
 
-    root="$HOME/repos/nix-flake"
+    root="$(ojuny_invoking_home)/repos/nix-flake"
     if [ -f "$root/flake.nix" ]; then
         printf '%s\n' "$root"
         return 0

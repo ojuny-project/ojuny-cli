@@ -1,12 +1,13 @@
 ojuny_environment_reload_command() {
-    local cfg
+    local cfg home
 
     if [ -n "${OJUNY_ENVIRONMENT_RELOAD:-}" ]; then
         printf '%s\n' "$OJUNY_ENVIRONMENT_RELOAD"
         return 0
     fi
 
-    cfg="${XDG_CONFIG_HOME:-$HOME/.config}/nix-settings-gui/config.json"
+    home="$(ojuny_invoking_home)"
+    cfg="$home/.config/nix-settings-gui/config.json"
     if [ -r "$cfg" ] && command -v jq >/dev/null 2>&1; then
         jq -r '.environment_reload_command // empty' "$cfg" 2>/dev/null || true
     fi
@@ -14,12 +15,12 @@ ojuny_environment_reload_command() {
 
 ojuny_run_environment_reload() {
     local command status=0 before stamp
-    stamp="${XDG_RUNTIME_DIR:-/tmp}/ojuny-shell-reloaded"
+    stamp="$(ojuny_session_stamp)"
     command="$(ojuny_environment_reload_command)"
     [ -n "$command" ] || return 0
     before="$(cat "$stamp" 2>/dev/null || true)"
     ojuny_rebuild_splash_start
-    ojuny_exec bash -lc "$command" || status=$?
+    ojuny_exec ojuny_as_invoking_user bash -c "$command" || status=$?
     if [ "$status" -eq 0 ]; then
         case "$command" in
         *dms*) ojuny_wait_for_dms "$before" || true ;;
@@ -34,7 +35,7 @@ ojuny_wait_for_dms() {
     local timeout="${OJUNY_DMS_READY_TIMEOUT:-10}"
     local stamp deadline now
 
-    stamp="${XDG_RUNTIME_DIR:-/tmp}/ojuny-shell-reloaded"
+    stamp="$(ojuny_session_stamp)"
     deadline=$((SECONDS + timeout))
     while [ "$SECONDS" -lt "$deadline" ]; do
         now="$(cat "$stamp" 2>/dev/null || true)"
@@ -47,7 +48,8 @@ ojuny_wait_for_dms() {
 }
 
 ojuny_rebuild_splash_has_socket() {
-    local dir="${XDG_RUNTIME_DIR:-/tmp}/ojuny-login-splash" sock
+    local dir sock
+    dir="$(ojuny_session_runtime_dir)/ojuny-login-splash"
 
     for sock in "$dir"/*.sock; do
         [ -e "$sock" ] && return 0
@@ -57,11 +59,11 @@ ojuny_rebuild_splash_has_socket() {
 
 ojuny_rebuild_splash_stop_login() {
     [ "${OJUNY_REBUILD_SPLASH:-1}" = "0" ] && return 0
-    if command -v systemctl >/dev/null 2>&1 && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
-        systemctl --user stop ojuny-login-splash >/dev/null 2>&1 || true
+    if command -v systemctl >/dev/null 2>&1; then
+        ojuny_exec ojuny_as_invoking_user systemctl --user stop ojuny-login-splash >/dev/null 2>&1 || true
     fi
     if command -v ojuny-login-splash >/dev/null 2>&1 && ojuny_rebuild_splash_has_socket; then
-        timeout "${OJUNY_SPLASH_QUIT_TIMEOUT:-5}" ojuny-login-splash --quit >/dev/null 2>&1 || true
+        ojuny_as_invoking_user timeout "${OJUNY_SPLASH_QUIT_TIMEOUT:-5}" ojuny-login-splash --quit >/dev/null 2>&1 || true
     fi
 }
 
@@ -74,7 +76,7 @@ ojuny_rebuild_splash_start() {
         ojuny_err "ojuny-login-splash not found; rebuild splash skipped"
         return 0
     fi
-    "$splash" --seconds "${OJUNY_SPLASH_SECONDS:-60}" >/dev/null 2>&1 &
+    ojuny_as_invoking_user "$splash" --seconds "${OJUNY_SPLASH_SECONDS:-60}" >/dev/null 2>&1 &
     OJUNY_SPLASH_STARTED=1
 }
 
@@ -88,7 +90,7 @@ ojuny_rebuild_splash_stop() {
             ojuny_rebuild_splash_has_socket && break
             sleep 0.1
         done
-        timeout "${OJUNY_SPLASH_QUIT_TIMEOUT:-5}" "$splash" --quit >/dev/null 2>&1 || true
+        ojuny_as_invoking_user timeout "${OJUNY_SPLASH_QUIT_TIMEOUT:-5}" "$splash" --quit >/dev/null 2>&1 || true
     fi
     OJUNY_SPLASH_STARTED=0
 }

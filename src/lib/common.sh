@@ -137,3 +137,59 @@ ojuny_require_root() {
         return "$OJUNY_EXIT_VALIDATION"
     fi
 }
+
+ojuny_invoking_user() {
+    if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+        printf '%s\n' "$SUDO_USER"
+    fi
+}
+
+ojuny_invoking_home() {
+    local user
+    user="$(ojuny_invoking_user)"
+    if [ -n "$user" ]; then
+        getent passwd "$user" | cut -d: -f6
+        return
+    fi
+    printf '%s\n' "$HOME"
+}
+
+ojuny_session_runtime_dir() {
+    local user uid
+    user="$(ojuny_invoking_user)"
+    if [ -n "$user" ]; then
+        uid="$(id -u "$user")"
+        printf '/run/user/%s\n' "$uid"
+        return
+    fi
+    printf '%s\n' "${XDG_RUNTIME_DIR:-/tmp}"
+}
+
+ojuny_session_stamp() {
+    printf '%s/ojuny-shell-reloaded\n' "$(ojuny_session_runtime_dir)"
+}
+
+ojuny_as_invoking_user() {
+    local user runtime home key value
+    user="$(ojuny_invoking_user)"
+    if [ -z "$user" ]; then
+        "$@"
+        return
+    fi
+    runtime="$(ojuny_session_runtime_dir)"
+    home="$(ojuny_invoking_home)"
+    local env_args=(
+        "HOME=$home"
+        "XDG_RUNTIME_DIR=$runtime"
+        "USER=$user"
+        "LOGNAME=$user"
+    )
+    while IFS='=' read -r key value; do
+        case "$key" in
+        DBUS_SESSION_BUS_ADDRESS | WAYLAND_DISPLAY | DISPLAY | XAUTHORITY | PATH)
+            env_args+=("$key=$value")
+            ;;
+        esac
+    done < <(runuser -u "$user" -- env XDG_RUNTIME_DIR="$runtime" systemctl --user show-environment 2>/dev/null || true)
+    runuser -u "$user" -- env "${env_args[@]}" "$@"
+}
