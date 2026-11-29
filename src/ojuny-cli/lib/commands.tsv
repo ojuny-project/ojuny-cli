@@ -200,6 +200,7 @@ cmd	flake.option	flake_option	<path>	Show an option value	read	nixos-option	-	-	
 cat	rebuild	rebuild_subtree	-	Rebuild and activate the system	persistent	nix	-	-	-	1	0
 cmd	rebuild.switch	rebuild_switch	switch	Rebuild and switch now	persistent	nix	-	-	-	1	0
 cmd	rebuild.boot	rebuild_boot	boot	Rebuild for the next boot	persistent	nix	-	-	-	0	0
+cmd	rebuild.test	rebuild_test	test	Rebuild and test until the next reboot	persistent	nix	-	-	-	0	0
 cmd	rebuild.rollback	rebuild_rollback	rollback [generation]	Rebuild and roll back a generation	persistent	nix	-	-	-	0	1
 cat	service	service_subtree	-	Systemd services	session	systemctl	-	-	-	0	0
 cmd	service.list	service_list	list	List services	session	systemctl	-	units	-	1	0

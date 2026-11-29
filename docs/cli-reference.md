@@ -495,6 +495,7 @@ Rebuild and activate the system
 | --- | --- | --- |
 | `switch` | `switch` | Rebuild and switch now |
 | `boot` | `boot` | Rebuild for the next boot |
+| `test` | `test` | Rebuild and test until the next reboot |
 | `rollback` | `rollback [generation]` | Rebuild and roll back a generation |
 
 ### `ojuny service`

@@ -187,6 +187,7 @@ Input resolution:
 $ ojuny rebuild
 $ ojuny rebuild boot
 $ ojuny rebuild switch
+$ ojuny rebuild test
 $ ojuny rebuild rollback [generation]
 ```
 

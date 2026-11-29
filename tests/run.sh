@@ -471,6 +471,7 @@ assert_contains "$(ojuny_cli --dry-run develop --command true 2>&1)" "nom develo
 
 assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run rebuild 2>&1)" "nixos-rebuild switch --flake $tmp/flake#host |& nom"
 assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run rebuild boot 2>&1)" "nixos-rebuild boot --flake $tmp/flake#host |& nom"
+assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run rebuild test 2>&1)" "nixos-rebuild test --flake $tmp/flake#host |& nom"
 
 : >"$TEST_LOG"
 status=0

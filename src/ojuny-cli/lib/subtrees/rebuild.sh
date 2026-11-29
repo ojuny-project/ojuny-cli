@@ -35,6 +35,10 @@ rebuild_boot() {
     rebuild_run boot
 }
 
+rebuild_test() {
+    rebuild_run test
+}
+
 rebuild_rollback() {
     local status=0
 
@@ -50,12 +54,13 @@ rebuild_subtree() {
     case "$command" in
     switch) rebuild_switch ;;
     boot) rebuild_boot ;;
+    test) rebuild_test ;;
     rollback) rebuild_rollback "$@" ;;
     "")
         rebuild_switch
         ;;
     *)
-        ojuny_usage_error "usage: ojuny rebuild [switch|boot|rollback [generation]]"
+        ojuny_usage_error "usage: ojuny rebuild [switch|boot|test|rollback [generation]]"
         return "$OJUNY_EXIT_USAGE"
         ;;
     esac
