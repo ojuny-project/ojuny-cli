@@ -69,7 +69,6 @@ ojuny_split_nom_args() {
 }
 
 build_cmd() {
-    ojuny_require_command nom
     ojuny_split_nom_args "$@"
 
     if [ "${#OJUNY_NOM_INPUTS[@]}" -ne 1 ]; then
@@ -77,13 +76,13 @@ build_cmd() {
         return "$OJUNY_EXIT_USAGE"
     fi
 
-    local input
+    local input nom_bin
     input="$(ojuny_resolve_input "${OJUNY_NOM_INPUTS[0]}")" || return
-    ojuny_exec nom build "$input" "${OJUNY_NOM_FLAGS[@]}"
+    nom_bin="$(ojuny_nom_bin)"
+    ojuny_exec "$nom_bin" build "$input" "${OJUNY_NOM_FLAGS[@]}"
 }
 
 shell_cmd() {
-    ojuny_require_command nom
     ojuny_split_nom_args "$@"
 
     if [ "${#OJUNY_NOM_INPUTS[@]}" -eq 0 ]; then
@@ -91,15 +90,17 @@ shell_cmd() {
         return "$OJUNY_EXIT_USAGE"
     fi
 
-    local input
+    local input nom_bin
     local -a resolved=()
     for input in "${OJUNY_NOM_INPUTS[@]}"; do
         resolved+=("$(ojuny_resolve_input "$input")")
     done
-    ojuny_exec nom shell "${resolved[@]}" "${OJUNY_NOM_FLAGS[@]}"
+    nom_bin="$(ojuny_nom_bin)"
+    ojuny_exec "$nom_bin" shell "${resolved[@]}" "${OJUNY_NOM_FLAGS[@]}"
 }
 
 develop_cmd() {
-    ojuny_require_command nom
-    ojuny_exec nom develop "$@"
+    local nom_bin
+    nom_bin="$(ojuny_nom_bin)"
+    ojuny_exec "$nom_bin" develop "$@"
 }

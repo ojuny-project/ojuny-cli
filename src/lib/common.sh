@@ -21,6 +21,16 @@ ojuny_require_command() {
         ojuny_die "$OJUNY_EXIT_DEPENDENCY" "missing required command: $1"
 }
 
+ojuny_nom_bin() {
+    if command -v nom >/dev/null 2>&1; then
+        command -v nom
+    elif [ -x /run/current-system/sw/bin/nom ]; then
+        printf '%s\n' /run/current-system/sw/bin/nom
+    else
+        ojuny_die "$OJUNY_EXIT_DEPENDENCY" "missing required command: nom"
+    fi
+}
+
 ojuny_require_session_command() {
     local command="$1"
     if command -v "$command" >/dev/null 2>&1; then

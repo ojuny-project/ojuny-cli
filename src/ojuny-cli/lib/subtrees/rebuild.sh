@@ -1,14 +1,15 @@
 ojuny_rebuild_exec() {
     local mode="$1" flake="$2" host="$3"
-    local status
+    local nom_bin status
 
     if ojuny_is_dry_run; then
         printf 'ojuny: dry-run: nixos-rebuild %s --flake %q |& nom\n' "$mode" "$flake#$host" >&2
         return 0
     fi
 
+    nom_bin="$(ojuny_nom_bin)"
     set +e
-    nixos-rebuild "$mode" --flake "$flake#$host" |& nom
+    nixos-rebuild "$mode" --flake "$flake#$host" |& "$nom_bin"
     status=$?
     set -e
     return "$status"
@@ -17,7 +18,6 @@ ojuny_rebuild_exec() {
 rebuild_run() {
     local mode="$1" flake host status=0
 
-    ojuny_require_command nom
     flake="$(ojuny_flake_root)" || return
     host="$(ojuny_host_name)" || return
 
