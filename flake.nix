@@ -62,7 +62,12 @@
       ];
 
       flake = {
-        hydraJobs = self.checks;
+        hydraJobs = {
+          x86_64-linux = {
+            full = self.packages.x86_64-linux.default;
+            checks = self.checks.x86_64-linux;
+          };
+        };
       };
 
       flake.lib.mkBinary = mkBinary;
@@ -214,6 +219,13 @@
                 '';
             inherit lint tests;
 
+            hydra-jobs =
+              assert builtins.attrNames self.hydraJobs == [ "x86_64-linux" ];
+              assert self.hydraJobs.x86_64-linux ? full;
+              pkgs.runCommand "check-hydra-jobs" { } ''
+                touch $out
+              '';
+
             cli-reference-current =
               let
                 source = pkgs.lib.cleanSource ./.;
@@ -237,6 +249,10 @@
                 '';
 
             default = ojuny-cli-check;
+          }
+          // import ./tests/light-nix/checks.nix {
+            inherit pkgs self binaryInfo;
+            source = pkgs.lib.cleanSource ./.;
           };
 
           devShells.default = pkgs.mkShell {
