@@ -8,6 +8,11 @@
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
+
+    nom-cache-discovery = {
+      url = "github:ojuny-project/nom-cache-discovery";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -93,7 +98,9 @@
       perSystem =
         { pkgs, ... }:
         let
-          ojuny-cli = pkgs.callPackage ./packages/ojuny-cli { };
+          ojuny-cli = pkgs.callPackage ./packages/ojuny-cli {
+            nom = inputs.nom-cache-discovery.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          };
           ojuny-patches-cli = pkgs.callPackage ./packages/ojuny-patches-cli { };
 
           ojuny-cli-check = pkgs.runCommand "check-ojuny-cli" { } ''
