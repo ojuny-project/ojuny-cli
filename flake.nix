@@ -11,7 +11,6 @@
 
     nom-cache-discovery = {
       url = "github:ojuny-project/nom-cache-discovery";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
