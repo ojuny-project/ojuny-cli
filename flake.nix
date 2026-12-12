@@ -65,37 +65,6 @@
         "aarch64-linux"
       ];
 
-      flake = {
-        hydraJobs = {
-          x86_64-linux =
-            let
-              lib = nixpkgs.lib;
-              pkgs = nixpkgs.legacyPackages.x86_64-linux;
-              packageOutputs = lib.filterAttrs (_: lib.isDerivation) (self.packages.x86_64-linux or { });
-              systemOutputs = lib.filterAttrs (
-                _: configuration: (configuration.pkgs.stdenv.hostPlatform.system or null) == "x86_64-linux"
-              ) (self.nixosConfigurations or { });
-              entries =
-                lib.mapAttrsToList (name: package: {
-                  name = "package-${name}";
-                  path = package;
-                }) packageOutputs
-                ++ lib.mapAttrsToList (name: configuration: {
-                  name = "system-${name}";
-                  path = configuration.config.system.build.toplevel;
-                }) systemOutputs;
-            in
-            packageOutputs
-            // lib.mapAttrs' (
-              name: configuration: lib.nameValuePair "system-${name}" configuration.config.system.build.toplevel
-            ) systemOutputs
-            // {
-              full = pkgs.linkFarm "ojuny-cli-full" entries;
-              checks = self.checks.x86_64-linux;
-            };
-        };
-      };
-
       flake.lib.mkBinary = mkBinary;
 
       perSystem =
@@ -106,6 +75,9 @@
           };
           ojuny-patches-cli = pkgs.callPackage ./packages/ojuny-patches-cli { };
 
+          # INVENTORY: build.4.1
+          # INVENTORY: build.6.2
+          # INVENTORY: units.2.1
           ojuny-cli-check = pkgs.runCommand "check-ojuny-cli" { } ''
             export HOME="$(mktemp -d)"
             help_file="$(mktemp)"
@@ -247,13 +219,8 @@
                 '';
             inherit lint tests;
 
-            hydra-jobs =
-              assert builtins.attrNames self.hydraJobs == [ "x86_64-linux" ];
-              assert self.hydraJobs.x86_64-linux ? full;
-              pkgs.runCommand "check-hydra-jobs" { } ''
-                touch $out
-              '';
-
+            # INVENTORY: scripts.1.1
+            # INVENTORY: docs.8.3
             cli-reference-current =
               let
                 source = pkgs.lib.cleanSource ./.;
@@ -277,10 +244,6 @@
                 '';
 
             default = ojuny-cli-check;
-          }
-          // import ./tests/light-nix/checks.nix {
-            inherit pkgs self binaryInfo;
-            source = pkgs.lib.cleanSource ./.;
           };
 
           devShells.default = pkgs.mkShell {

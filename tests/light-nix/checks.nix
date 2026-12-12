@@ -8,6 +8,9 @@ let
   lib = pkgs.lib;
   system = pkgs.stdenv.hostPlatform.system;
 
+  binaryRecorded = binaryInfo.system == system;
+  mismatchedSystem = if system == "aarch64-linux" then "x86_64-linux" else "aarch64-linux";
+
   buildTools = [
     pkgs.bash
     pkgs.coreutils
@@ -49,7 +52,7 @@ let
     fetchurl = _: ./fixtures/asset.sh;
     info = {
       repo = "probe/repo";
-      system = "aarch64-linux";
+      system = mismatchedSystem;
       tag = "v1";
       version = "1";
       url = "file://fixture";
@@ -134,49 +137,58 @@ in
     assert !(builtins.hasAttr "aarch64-darwin" self.checks);
     pass "flake-1-3";
 
-  # INVENTORY: flake.2.1
-  light-nix-flake-2-1 =
-    assert
-      builtins.attrNames self.hydraJobs.x86_64-linux == [
-        "checks"
-        "full"
-      ];
-    assert
-      builtins.attrNames self.hydraJobs.x86_64-linux.checks
-      == builtins.attrNames self.checks.x86_64-linux;
-    pass "flake-2-1";
-
   # INVENTORY: flake.3.1
   light-nix-flake-3-1 =
-    assert
-      (self.lib.mkBinary {
-        inherit system;
-        package = "ojuny-cli";
-      }).drvPath == (self.lib.mkBinary {
-        inherit system;
-        package = "ojuny-cli";
-        tag = binaryInfo.latest;
-      }).drvPath;
-    pass "flake-3-1";
+    if binaryRecorded then
+      assert
+        (self.lib.mkBinary {
+          inherit system;
+          package = "ojuny-cli";
+        }).drvPath == (self.lib.mkBinary {
+          inherit system;
+          package = "ojuny-cli";
+          tag = binaryInfo.latest;
+        }).drvPath;
+      pass "flake-3-1"
+    else
+      assert
+        !(builtins.tryEval (
+          (self.lib.mkBinary {
+            inherit system;
+            package = "ojuny-cli";
+          }).drvPath
+        )).success;
+      pass "flake-3-1";
 
   # INVENTORY: flake.3.2
   light-nix-flake-3-2 =
-    assert
-      (self.lib.mkBinary {
-        inherit system;
-        package = "ojuny-cli";
-        tag = "v0.1.0-hotfix-1";
-      }).drvPath != (self.lib.mkBinary {
-        inherit system;
-        package = "ojuny-cli";
-      }).drvPath;
-    assert
-      (self.lib.mkBinary {
-        inherit system;
-        package = "ojuny-cli";
-        tag = "v0.1.0-hotfix-1";
-      }).version == binaryInfo.releases."v0.1.0-hotfix-1".version;
-    pass "flake-3-2";
+    if binaryRecorded then
+      assert
+        (self.lib.mkBinary {
+          inherit system;
+          package = "ojuny-cli";
+          tag = "v0.1.0-hotfix-1";
+        }).drvPath != (self.lib.mkBinary {
+          inherit system;
+          package = "ojuny-cli";
+        }).drvPath;
+      assert
+        (self.lib.mkBinary {
+          inherit system;
+          package = "ojuny-cli";
+          tag = "v0.1.0-hotfix-1";
+        }).version == binaryInfo.releases."v0.1.0-hotfix-1".version;
+      pass "flake-3-2"
+    else
+      assert
+        !(builtins.tryEval (
+          (self.lib.mkBinary {
+            inherit system;
+            package = "ojuny-cli";
+            tag = "v0.1.0-hotfix-1";
+          }).drvPath
+        )).success;
+      pass "flake-3-2";
 
   # INVENTORY: flake.3.3
   light-nix-flake-3-3 =

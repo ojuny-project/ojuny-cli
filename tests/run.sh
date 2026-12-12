@@ -33,6 +33,7 @@ assert_status() {
     [ "$status" -eq "$expected" ] || fail "expected status $expected, got $status: $*"
 }
 
+# INVENTORY: scripts.2.3
 write_fake() {
     local name="$1"
     cat >"$tmp/bin/$name" <<EOF
@@ -182,6 +183,7 @@ ojuny_cli() {
     OJUNY_LIB_DIR="$ojuny_lib" OJUNY_VERSION=test "$ojuny_direct" "$@"
 }
 
+# INVENTORY: scripts.2.4
 assert_contains "$(ojuny_cli --help)" "Usage: ojuny"
 assert_contains "$(ojuny_cli --help)" "wifi"
 assert_contains "$(ojuny_cli --help)" "secureboot"
@@ -189,8 +191,10 @@ assert_contains "$(ojuny_cli --help)" "multiboot"
 assert_contains "$(ojuny_cli --version)" "ojuny"
 assert_contains "$(ojuny_cli dux --help)" "Usage: ojuny dux"
 assert_contains "$(ojuny_cli settings --help)" "Open nix-settings-gui"
+# INVENTORY: boot.11.1
 assert_contains "$(OJUNY_MULTIBOOT_MANIFEST="$tmp/missing.json" ojuny_cli multiboot status)" "Multiboot helper"
 
+# INVENTORY: status.3.1
 status_out="$(ojuny_cli status)"
 assert_contains "$status_out" "host"
 assert_contains "$status_out" "40% (unmuted)"
@@ -215,6 +219,7 @@ mv "$tmp/bin/dms.real" "$tmp/bin/dms"
 [ "$status" -ne 124 ] || fail "status hit the test timeout on a stuck dms"
 [ "$details_status" -ne 124 ] || fail "print-system-details hit the test timeout on a stuck dms"
 
+# INVENTORY: boot.12.1
 printf 'not json\n' >"$tmp/multiboot.json"
 status=0
 err="$(OJUNY_MULTIBOOT_MANIFEST="$tmp/multiboot.json" ojuny_cli multiboot status 2>&1 >/dev/null)" || status=$?
@@ -233,6 +238,7 @@ EOF
 chmod +x "$tmp/bin/efibootmgr"
 
 assert_contains "$(ojuny_cli recovery status)" "Recovery"
+# INVENTORY: boot.21.1
 assert_contains "$(ojuny_cli bootorder status)" "BootOrder"
 
 printf '{"helper_state":"enabled","generated_at":"2026-01-01T00:00:00Z","secure_boot":true,"bitlocker":true,"boot_mount":"/boot","systems":[]}\n' >"$tmp/multiboot.json"
@@ -240,6 +246,10 @@ multiboot_out="$(OJUNY_MULTIBOOT_MANIFEST="$tmp/multiboot.json" ojuny_cli multib
 assert_contains "$multiboot_out" "Generated: 2026-01-01T00:00:00Z"
 assert_contains "$multiboot_out" "rescan"
 
+# INVENTORY: scripts.2.5
+# INVENTORY: mango.1.1
+# INVENTORY: mango.2.1
+# INVENTORY: mango.3.1
 ojuny_cli bar hide
 ojuny_cli bar show
 ojuny_cli bar toggle
@@ -248,26 +258,37 @@ assert_contains "$log" "dms:ipc call bar hide index 0"
 assert_contains "$log" "dms:ipc call bar reveal index 0"
 assert_contains "$log" "dms:ipc call bar toggle index 0"
 
+# INVENTORY: dux.6.1
 status=0
 err="$(ojuny_cli dock autohide on 2>&1 >/dev/null)" || status=$?
 [ "$status" -eq 4 ] || fail "a dux error printed on stdout should exit 4, got $status"
 assert_contains "$err" "Too few arguments"
 
+# INVENTORY: core.7.1
+# INVENTORY: core.7.5
 status=0
 err="$(TEST_UPOWER_FAIL=1 ojuny_cli system battery 2>&1 >/dev/null)" || status=$?
 [ "$status" -eq 4 ] || fail "a silent backend failure should exit 4, got $status"
 assert_contains "$err" "system.battery failed (exit 1)"
 
+# INVENTORY: core.5.3
+# INVENTORY: core.8.5
 status=0
 json_err="$(TEST_WPCTL_FAIL=1 ojuny_cli --json sound mute toggle 2>/dev/null)" || status=$?
 [ "$status" -eq 4 ] || fail "a JSON backend failure should exit 4, got $status"
 printf '%s' "$json_err" | jq -e '.error.code == 4' >/dev/null ||
     fail "JSON backend failure code is wrong: $json_err"
 
+# INVENTORY: dux.37.3
+# INVENTORY: dux.37.4
 keybinds_count="$(ojuny_cli --json keybinds count binds)"
 printf '%s' "$keybinds_count" | jq -e '.data.total == 3 and .data.categories.Navigation == 2' >/dev/null ||
     fail "keybinds count is invalid: $keybinds_count"
 
+# INVENTORY: core.9.1
+# INVENTORY: core.17.1
+# INVENTORY: core.18.1
+# INVENTORY: dux.1.3
 nosession="$tmp/bin-nosession"
 mkdir -p "$nosession"
 for file in "$tmp/bin"/*; do
@@ -283,6 +304,9 @@ err="$(PATH="$nosession:$tool_path:/usr/bin:/bin" ojuny_cli dux status 2>&1 >/de
 assert_contains "$err" "missing required command: dms"
 assert_contains "$err" "desktop session"
 
+# INVENTORY: session.3.1
+# INVENTORY: session.3.2
+# INVENTORY: session.9.2
 lock_out="$(XDG_SESSION_ID=3 ojuny_cli system lock 2>&1)" || fail "system lock failed: $lock_out"
 assert_contains "$(cat "$TEST_LOG")" "loginctl:lock-session 5"
 if grep -q "loginctl:lock-session 3" "$TEST_LOG"; then
@@ -290,19 +314,30 @@ if grep -q "loginctl:lock-session 3" "$TEST_LOG"; then
 fi
 XDG_SESSION_ID=3 ojuny_cli toggle lockscreen
 
+# INVENTORY: core.9.2
+# INVENTORY: session.9.3
+# INVENTORY: session.10.1
 status=0
 err="$(TEST_NO_GRAPHICAL=1 XDG_SESSION_ID=3 ojuny_cli system lock 2>&1 >/dev/null)" || status=$?
 [ "$status" -eq 5 ] || fail "system lock without a graphical session should exit 5, got $status"
 assert_contains "$err" "no active graphical session"
 
+# INVENTORY: core.25.3
 assert_status 2 ojuny_cli unknown-category
 assert_status 2 ojuny_cli bar preset taskbar
 assert_status 2 ojuny_cli flake update
 assert_status 2 ojuny_cli display resolution
 
+# INVENTORY: dux.1.2
+# INVENTORY: dux.34.1
+# INVENTORY: dux.34.2
 ojuny_cli dux
 ojuny_cli keybinds
 ojuny_cli clipboard echo
+# INVENTORY: mango.18.1
+# INVENTORY: mango.31.2
+# INVENTORY: flakecmd.21.2
+# INVENTORY: flakecmd.25.1
 ojuny_cli window float
 ojuny_cli workspace view 2
 ojuny_cli wifi status
@@ -318,6 +353,7 @@ assert_contains "$log" "systemctl:--user restart demo"
 
 assert_contains "$(ojuny_cli clipboard echo)" "hello"
 
+# INVENTORY: status.2.3
 json="$(ojuny_cli --json status)"
 printf '%s' "$json" |
     jq -e '.schema == 2 and .ok == true and .data.network == {"state":"connected","wifi":"enabled"} and .data.audio == {"volume":0.4,"muted":false} and .data.shell.state == "running"' >/dev/null ||
@@ -327,14 +363,19 @@ catalog="$(ojuny_cli --json commands)"
 printf '%s' "$catalog" | jq -e '.data.commands | length > 100' >/dev/null ||
     fail "command catalog is missing entries"
 
+# INVENTORY: core.33.1
+# INVENTORY: core.34.1
 assert_contains "$(ojuny_cli completions bash)" "complete -F _ojuny ojuny"
 assert_contains "$(ojuny_cli print-agent-details)" "sudo ojuny service restart"
 
+# INVENTORY: settings.1.2
+# INVENTORY: settings.1.4
 settings_out="$(ojuny_cli --dry-run settings bar 2>&1)"
 assert_contains "$settings_out" "nix-settings-gui --page bar"
 
 assert_status 5 ojuny_cli --system service restart demo
 
+# INVENTORY: net.37.2
 mkdir -p "$tmp/vpn"
 printf '[Interface]\n' >"$tmp/work.conf"
 OJUNY_WIREGUARD_DIR="$tmp/vpn" ojuny_cli vpn import "$tmp/work.conf"
@@ -342,6 +383,7 @@ OJUNY_WIREGUARD_DIR="$tmp/vpn" ojuny_cli vpn import "$tmp/work.conf"
 [ "$(stat -c %a "$tmp/vpn/work.conf")" = "600" ] || fail "vpn import did not use mode 600"
 
 export XDG_STATE_HOME="$tmp/state"
+# INVENTORY: mango.39.4
 ojuny_cli trackpad on
 ojuny_cli trackpad off
 ojuny_cli trackpad off
@@ -349,14 +391,18 @@ trackpad_toggles="$(grep -c 'mmsg:dispatch toggle_trackpad_enable' "$TEST_LOG" |
 [ "$trackpad_toggles" -eq 1 ] || fail "trackpad on/off did not toggle exactly once"
 
 assert_contains "$(ojuny_cli ipc path)" "ipc.sock"
+# INVENTORY: diag.28.1
 ipc_response="$(printf '%s\n' '{"schema":1,"id":"1","method":"status","args":[]}' | ojuny_cli ipc session)"
 assert_contains "$ipc_response" '"id":"1"'
 assert_contains "$ipc_response" '"ok":true'
+# INVENTORY: diag.31.1
 destructive_response="$(printf '%s\n' '{"schema":1,"id":"2","method":"system.reboot","args":[]}' | ojuny_cli ipc session)"
 assert_contains "$destructive_response" '"code":5'
 assert_contains "$destructive_response" 'requires confirm'
 
 assert_contains "$(ojuny_cli print-system-details)" "DE/WM:"
+# INVENTORY: diag.7.1
+# INVENTORY: diag.7.2
 assert_contains "$(ojuny_cli crashes)" "fake-exe"
 assert_contains "$(ojuny_cli crashes latest)" "fake crash details"
 assert_contains "$(ojuny_cli crashes 1)" "fake crash details"
@@ -480,6 +526,8 @@ output="$(FAIL_REBUILD=1 OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host \
 [ "$status" -ne 0 ] || fail "a failed rebuild should not exit 0"
 assert_contains "$output" "result: failed"
 
+# INVENTORY: patches.6.1
+# INVENTORY: scripts.2.6
 assert_contains "$("$OJUNY_PATCHES_BIN" --help)" "Usage: ojuny-patches"
 assert_contains "$("$OJUNY_PATCHES_BIN" --version)" "ojuny-patches"
 assert_contains "$("$OJUNY_PATCHES_BIN" repo list)" "https://github.com/ojuny-project/ojuny-patches"
@@ -515,8 +563,10 @@ git -C "$registry" commit -qm initial
 
 "$OJUNY_PATCHES_BIN" repo add "$registry" >/dev/null
 "$OJUNY_PATCHES_BIN" configure local_repository "$flake" >/dev/null
+# INVENTORY: patches.2.1
 "$OJUNY_PATCHES_BIN" sync "$registry" >/dev/null
 
+# INVENTORY: patches.3.1
 available="$("$OJUNY_PATCHES_BIN" list available)"
 assert_contains "$available" "ID"
 assert_contains "$available" "NAME"
@@ -529,10 +579,13 @@ printf '%s\n' "$available" |
     awk 'NR == 1 { header = index($0, "NAME") } /^patch-demo/ { row = index($0, "Demo") } END { exit !(header && header == row) }' ||
     fail "list available columns are not aligned"
 
+# INVENTORY: patches.9.7
+# INVENTORY: patches.10.1
 "$OJUNY_PATCHES_BIN" install demo >/dev/null
 [ -f "$flake/modules/patches/patch-base.nix" ] || fail "base dependency was not installed"
 [ -f "$flake/modules/patches/patch-demo.nix" ] || fail "demo patch was not installed"
 
+# INVENTORY: patches.4.1
 installed="$("$OJUNY_PATCHES_BIN" list installed)"
 assert_contains "$installed" "STATUS"
 assert_contains "$installed" "patch-demo"
@@ -561,6 +614,7 @@ assert_status 5 "$OJUNY_PATCHES_BIN" install '['
 [ -f "$flake/modules/patches/patch-zed.nix" ] || fail "the prefixless reinstall failed"
 assert_status 6 "$OJUNY_PATCHES_BIN" install 'demo|zed'
 
+# INVENTORY: patches.10.3
 assert_status 6 "$OJUNY_PATCHES_BIN" install patch-cycle-a
 [ ! -f "$flake/modules/patches/patch-cycle-a.nix" ] || fail "cycle patch was installed"
 "$OJUNY_PATCHES_BIN" --yes remove demo >/dev/null
@@ -575,6 +629,8 @@ printf '%s:%s\n' "switch-to-configuration" "\$*" >>"\$TEST_LOG"
 EOF
 chmod +x "$tmp/profiles/system-5-link/bin/switch-to-configuration"
 
+# INVENTORY: flakecmd.14.1
+# INVENTORY: flakecmd.14.2
 (
     # shellcheck source=/dev/null
     . "$ojuny_lib/args.sh"
@@ -591,6 +647,8 @@ assert_contains "$rollback_log" "nixos-rebuild:switch --rollback --flake /flake#
 assert_contains "$rollback_log" "nix-env:--switch-generation 42 -p $profile"
 assert_contains "$rollback_log" "switch-to-configuration:switch"
 
+# INVENTORY: flakecmd.15.1
+# INVENTORY: flakecmd.15.3
 generations="$(
     # shellcheck source=/dev/null
     . "$ojuny_lib/args.sh"
