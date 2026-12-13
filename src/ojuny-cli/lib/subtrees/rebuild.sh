@@ -20,6 +20,10 @@ rebuild_run() {
 
     flake="$(ojuny_flake_root)" || return
     host="$(ojuny_host_name)" || return
+    if [ -z "${OJUNY_HOST:-}" ] && [ "$host" != "$(uname -n)" ]; then
+        ojuny_err "no nixosConfigurations entry matches the hostname $(uname -n); use --host <name>"
+        return "$OJUNY_EXIT_VALIDATION"
+    fi
 
     ojuny_flake_context pending
     ojuny_rebuild_exec "$mode" "$flake" "$host" || status=$?

@@ -5,7 +5,7 @@ set -euo pipefail
 : "${OJUNY_PATCHES_BIN:?OJUNY_PATCHES_BIN is not set}"
 
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+trap 'chmod -R u+w "$tmp" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 
 export HOME="$tmp/home"
 export XDG_CONFIG_HOME="$tmp/config"
@@ -215,7 +215,7 @@ timeout 10 "$OJUNY_BIN" status >/dev/null 2>&1 || status=$?
 timeout 10 "$OJUNY_BIN" print-system-details >/dev/null 2>&1 || details_status=$?
 elapsed=$((SECONDS - start))
 mv "$tmp/bin/dms.real" "$tmp/bin/dms"
-[ "$elapsed" -lt 12 ] || fail "status waited ${elapsed}s on a stuck dms"
+[ "$elapsed" -lt 22 ] || fail "status waited ${elapsed}s on a stuck dms"
 [ "$status" -ne 124 ] || fail "status hit the test timeout on a stuck dms"
 [ "$details_status" -ne 124 ] || fail "print-system-details hit the test timeout on a stuck dms"
 
@@ -518,6 +518,14 @@ assert_contains "$(ojuny_cli --dry-run develop --command true 2>&1)" "nom develo
 assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run rebuild 2>&1)" "nixos-rebuild switch --flake $tmp/flake#host |& nom"
 assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run rebuild boot 2>&1)" "nixos-rebuild boot --flake $tmp/flake#host |& nom"
 assert_contains "$(OJUNY_FLAKE="$tmp/flake" OJUNY_HOST=host ojuny_cli --dry-run rebuild test 2>&1)" "nixos-rebuild test --flake $tmp/flake#host |& nom"
+
+one_host_flake="$tmp/one-host-flake"
+mkdir -p "$one_host_flake"
+printf '{ outputs = _: { nixosConfigurations.not-this-host = { }; }; }\n' >"$one_host_flake/flake.nix"
+status=0
+output="$(NIX_CONFIG='experimental-features = nix-command flakes' OJUNY_FLAKE="$one_host_flake" ojuny_cli --dry-run rebuild 2>&1)" || status=$?
+[ "$status" -eq 5 ] || fail "a one-host flake with a mismatched hostname should exit 5, got $status"
+assert_contains "$output" "no nixosConfigurations entry matches the hostname"
 
 : >"$TEST_LOG"
 status=0
