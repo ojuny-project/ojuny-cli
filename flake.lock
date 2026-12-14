@@ -114,11 +114,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797283214,
-        "narHash": "sha256-iljDMdkcs3BB5xyiqAIyPHyTCpsVqJJ2BukKwFb9SnI=",
+        "lastModified": 1797286414,
+        "narHash": "sha256-dP10DArRJ0ihrJ5WfLlesx61LbvREzTPvqc1WkIeDVU=",
         "owner": "ojuny-project",
         "repo": "nom-cache-discovery",
-        "rev": "56e061ad3c5d5e1b4bb90a9bf9015cda8e7fa50a",
+        "rev": "838c9dfe4df42f79b770390ebbbc4831a210ade2",
         "type": "github"
       },
       "original": {
